@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stylement-like Clone | Demo</title>
+
+  <!-- Tailwind (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: "#0f172a",
+            panel: "#0b1220",
+            line: "#1f2937",
+            accent: "#00bdbd",
+            soft: "#e5eef5",
+          },
+          fontFamily: {
+            jp: ["Inter","Noto Sans JP","system-ui","Hiragino Kaku Gothic ProN","Meiryo","sans-serif"],
+          },
+          boxShadow: { soft: "0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.12)" }
+        }
+      }
+    }
+  </script>
+
+  <!-- Swiper -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css"/>
+
+  <style>
+    /* ===== 共通 ===== */
+    .reveal{opacity:0;transform:translateY(12px);transition:opacity .6s,transform .6s}
+    .reveal.in{opacity:1;transform:none}
+    .nav-dropdown{display:none}.nav-item:hover .nav-dropdown{display:block}
+
+    /* ===== 右端の縦書きテキスト ===== */
+    .edge-vert {
+      writing-mode: vertical-rl;
+      position: fixed;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      letter-spacing: .08em;
+      font-size: 12px;
+      line-height: 1.25;
+      transition: color .8s ease;
+      z-index: 40;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    /* ===== 回転英字背景 ===== */
+    .hero-circle{animation:spin-slow 60s linear infinite;opacity:.06}
+    @keyframes spin-slow{to{transform:rotate(360deg)}}
+
+    /* ===== Hero シャイン ===== */
+    .hero-shine{position:relative;overflow:hidden;border-radius:1rem;isolation:isolate}
+    .hero-shine::before{
+      content:"";position:absolute;top:-25%;bottom:-25%;left:-60%;width:55%;
+      transform:translateX(-120%) rotate(12deg);
+      background:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 38%,rgba(255,255,255,.55) 50%,rgba(255,255,255,0) 62%,rgba(255,255,255,0) 100%);
+      filter:blur(2px);mix-blend-mode:screen;pointer-events:none;will-change:transform;
+      animation:hero-shine-sweep 4.8s linear infinite;animation-delay:var(--shine-delay,0s)
+    }
+    @keyframes hero-shine-sweep{to{transform:translateX(220%) rotate(12deg)}}
+    @media (max-width:480px){.hero-shine::before{animation-duration:6.2s}}
+    @media (prefers-reduced-motion:reduce){.hero-shine::before{animation:none;opacity:0}}
+
+    /* ===== ロゴ・マルチ ===== */
+    #logos{position:relative;overflow:hidden}
+    .logo-marquee{position:relative;width:100%;overflow:hidden;isolation:isolate}
+    .logo-marquee::before,.logo-marquee::after{content:"";position:absolute;top:0;bottom:0;width:8rem;z-index:10;pointer-events:none}
+    .logo-marquee::before{left:0;background:linear-gradient(90deg,#fff 0%,rgba(255,255,255,0) 100%)}
+    .logo-marquee::after{right:0;background:linear-gradient(270deg,#fff 0%,rgba(255,255,255,0) 100%)}
+    .logo-track{display:flex;width:max-content;animation:logo-marquee var(--logo-speed,10s) linear infinite;will-change:transform}
+    .logo-group{flex:0 0 auto;min-width:100vw;display:flex;align-items:center;gap:clamp(3rem,10vw,7rem)}
+    .logo-item{height:clamp(3.5rem,6.4vw,6rem);width:auto;object-fit:contain;display:block;filter:grayscale(1);opacity:.9;transition:filter .3s,opacity .3s,transform .3s}
+    .logo-item:hover{filter:grayscale(0);opacity:1;transform:translateY(-2px)}
+    @keyframes logo-marquee{0%{transform:translateX(0%)}100%{transform:translateX(-50%)}}
+    .section-dark #logos .logo-marquee::before{background:linear-gradient(90deg,#0b1220 0%,rgba(11,18,32,0) 100%)}
+    .section-dark #logos .logo-marquee::after{background:linear-gradient(270deg,#0b1220 0%,rgba(11,18,32,0) 100%)}
+
+    /* ===== Brand Story ===== */
+    #brand{position:relative;overflow:hidden}
+    .brand-stage{position:relative;min-height:clamp(680px,80vw,920px)}
+    .brand-center{
+      position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+      z-index:20;width:min(90vw,720px);text-align:center;padding:clamp(1rem,2.4vw,1.75rem);
+      background:rgba(255,255,255,.72);backdrop-filter:blur(8px);border-radius:1.25rem;
+      box-shadow:0 10px 40px rgba(2,6,23,.08)
+    }
+    .brand-heading{font-weight:800;letter-spacing:.02em}
+    .brand-sub{color:#64748b}
+    .brand-img{
+      position:absolute;object-fit:cover;border-radius:1.25rem;
+      box-shadow:0 12px 36px rgba(2,6,23,.10);overflow:hidden;
+      transition:transform .4s ease,box-shadow .4s ease;z-index:10
+    }
+    .brand-img:hover{transform:translateY(-2px);box-shadow:0 18px 46px rgba(2,6,23,.14)}
+
+    @media (min-width:768px){
+      .brand-i1{top:32px;left:16px;width:clamp(180px,18vw,240px);height:clamp(260px,32vw,340px)}
+      .brand-i2{top:300px;left:12px;width:clamp(140px,14vw,180px);height:clamp(140px,14vw,180px)}
+      .brand-i3{bottom:32px;left:20px;width:clamp(340px,38vw,520px);height:clamp(160px,18vw,220px)}
+      .brand-i4{top:48px;right:16px;width:clamp(340px,38vw,520px);height:clamp(180px,22vw,260px)}
+      .brand-i5{top:260px;right:12px;width:clamp(140px,14vw,180px);height:clamp(140px,14vw,180px);z-index:12}
+      .brand-i6{bottom:48px;right:64px;width:clamp(260px,28vw,340px);height:clamp(260px,28vw,340px)}
+      /* ←★ここを修正（clamp: clamp を clamp に） */
+      .brand-i7{bottom:24px;right:16px;width:clamp(240px,28vw,320px);height:clamp(140px,16vw,180px)}
+    }
+    @media (max-width:767.98px){
+      .brand-stage{padding-top:1rem}
+      .brand-center{position:relative;left:auto;top:auto;transform:none;width:100%}
+      .brand-stack{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:1rem}
+      .brand-stack img{width:100%;height:140px;object-fit:cover;border-radius:14px;box-shadow:0 8px 20px rgba(2,6,23,.06)}
+    }
+
+    /* ===== STLOG（FEATURES型） ===== */
+    #stlog{position:relative;overflow:hidden}
+    .stlog-wrap{position:relative;max-width:1100px;margin:0 auto;padding:0 1.5rem}
+    .stlog-head{margin-bottom:clamp(28px,4vw,40px)}
+    .stlog-kicker{font-size:.9rem;color:#64748b}
+    .stlog-title{font-weight:800;letter-spacing:.02em;font-size:clamp(28px,5vw,44px)}
+    .stlog-copy{margin-top:.75rem;color:#64748b}
+    .stlog-btn{display:inline-flex;align-items:center;gap:.5rem;background:#1f2937;color:#fff;padding:.65rem 1rem;border-radius:9999px;box-shadow:0 8px 24px rgba(2,6,23,.12)}
+    .stlog-btn svg{width:18px;height:18px}
+    .stlog-stage{position:relative;min-height:clamp(520px,58vw,640px)}
+    .stlog-circle{position:absolute;border-radius:50%;box-shadow:0 14px 42px rgba(2,6,23,.10);display:flex;align-items:center;justify-content:center;text-align:center}
+    .stlog-label{color:#fff;font-weight:700;line-height:1.25;text-shadow:0 2px 8px rgba(0,0,0,.25)}
+    .stlog-label small{display:block;font-weight:600;opacity:.9}
+    .c-main{width:clamp(300px,36vw,460px);height:clamp(300px,36vw,460px);left:52%;top:48%;transform:translate(-50%,-50%);background:url('./img/feat-city.jpg') center/cover no-repeat}
+    .c-left{width:clamp(260px,32vw,420px);height:clamp(260px,32vw,420px);left:16%;top:58%;transform:translate(-50%,-50%);background:radial-gradient(circle at 50% 45%,#fff 0%,#f5f7fb 60%,#eceff5 100%);box-shadow:0 20px 60px rgba(2,6,23,.12);overflow:hidden}
+    .c-left img{width:58%;height:auto;opacity:.9}
+    .c-bridge{width:clamp(140px,18vw,220px);height:clamp(140px,18vw,220px);left:calc(50% - 12%);top:58%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 35%,#58606b,#2b2f36 70%)}
+    .c-bridge .stlog-label{font-size:clamp(12px,1.6vw,16px)}
+    .bubble{background:radial-gradient(circle at 30% 30%,#fff,#f3f5f9 70%);box-shadow:inset 0 2px 6px rgba(255,255,255,.8),0 12px 30px rgba(2,6,23,.10);color:#334155;padding:1rem;font-size:clamp(12px,1.5vw,14px);line-height:1.35}
+    .b1{width:clamp(120px,14vw,170px);height:clamp(120px,14vw,170px);left:61%;top:22%;transform:translate(-50%,-50%)}
+    .b2{width:clamp(120px,14vw,170px);height:clamp(120px,14vw,170px);left:76%;top:36%;transform:translate(-50%,-50%)}
+    .b3{width:clamp(140px,16vw,190px);height:clamp(140px,16vw,190px);left:78%;top:56%;transform:translate(-50%,-50%)}
+    .b4{width:clamp(120px,14vw,170px);height:clamp(120px,14vw,170px);left:66%;top:78%;transform:translate(-50%,-50%)}
+    .b5{width:clamp(110px,13vw,150px);height:clamp(110px,13vw,150px);left:52%;top:86%;transform:translate(-50%,-50%)}
+    .c-main .stlog-label{font-size:clamp(16px,2.2vw,20px)}
+    .c-main .stlog-label b{display:block;font-size:clamp(18px,2.6vw,24px)}
+    @media (max-width:767.98px){
+      .stlog-stage{min-height:0}
+      .stlog-canvas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+      .stlog-circle{position:relative;transform:none;left:auto;top:auto}
+      .c-main,.c-left{grid-column:span 2;width:100%;height:48vw;min-height:240px}
+      .c-left img{width:44%}
+      .c-bridge{display:none}
+      .bubble{width:100%;height:34vw;min-height:140px}
+    }
+
+    /* ===== FEATURES：円ダイアグラム（SVG） ===== */
+    #features{position:relative;overflow:hidden}
+    .features-wrap{position:relative}
+    .features-diagram{width:100%;aspect-ratio:1200 / 760;display:block;overflow:visible}
+    .features-lead{color:#64748b}
+    .feat-text{font-family:Inter,"Noto Sans JP",system-ui,sans-serif;fill:#0f172a}
+    .feat-center-dark{fill:#0b1220}
+    .feat-center-dark .feat-text{fill:#fff}
+    .feat-bubble{fill:url(#featBubbleGrad);filter:url(#featSoftShadow)}
+    .feat-logo-bubble{fill:url(#featLogoGrad);filter:url(#featSoftShadow)}
+    .feat-blue{filter:url(#featSoftShadow)}
+
+    /* ===== SVGバブルのCSSフォールバック ===== */
+    .svg-float{transform-box:fill-box;transform-origin:center;will-change:transform}
+    @keyframes svg-bob{0%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.01)}100%{transform:translateY(0) scale(1)}}
+    .svg-float{animation:svg-bob 6.5s ease-in-out infinite}
+    @media (prefers-reduced-motion:reduce){.svg-float{animation:none !important}}
+    #featRoot.js-active .svg-float{animation:none !important}
+  </style>
+</head>
+
+<body class="bg-white text-slate-900 font-jp">
+  <!-- 右端・縦書きテキスト -->
+  <div id="edgeText" class="edge-vert text-slate-400">
+    <span class="font-semibold">© 2025 DESIGN MANAGLE.</span><span class="mx-2 opacity-60">　</span>SCROLL→→→
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-50 backdrop-blur bg-white/80 border-b border-slate-200">
+    <div class="mx-auto max-w-7xl px-4 lg:px-6">
+      <div class="flex h-16 items-center justify-between">
+        <a href="#home" class="flex items-center gap-3">
+          <img src="./img/logo.png" alt="Your Brand" class="h-7 w-auto" />
+          <span class="sr-only">Home</span>
+        </a>
+        <nav class="hidden md:flex items-center gap-6 text-sm">
+          <a href="#solution" class="hover:text-accent">ソリューション</a>
+          <div class="relative nav-item">
+            <button class="hover:text-accent">サービス</button>
+            <div class="absolute left-0 mt-2 w-[560px] nav-dropdown">
+              <div class="grid grid-cols-2 gap-4 rounded-xl bg-white p-4 shadow-soft border border-slate-100">
+                <div>
+                  <p class="text-xs font-semibold text-slate-500 mb-2">ONLINE</p>
+                  <ul class="space-y-1 text-sm">
+                    <li><a href="#service-online" class="block px-2 py-1 rounded hover:bg-slate-50">コーポレートサイト制作</a></li>
+                    <li><a href="#service-online" class="block px-2 py-1 rounded hover:bg-slate-50">ホームページリニューアル</a></li>
+                    <li><a href="#service-online" class="block px-2 py-1 rounded hover:bg-slate-50">オウンドメディア</a></li>
+                    <li><a href="#service-online" class="block px-2 py-1 rounded hover:bg-slate-50">SEO対策</a></li>
+                    <li><a href="#service-online" class="block px-2 py-1 rounded hover:bg-slate-50">オンライン広告</a></li>
+                    <li><a href="#service-online" class="block px-2 py-1 rounded hover:bg-slate-50">LP制作</a></li>
+                    <li><a href="#service-online" class="block px-2 py-1 rounded hover:bg-slate-50">運用支援</a></li>
+                    <li><a href="#service-online" class="block px-2 py-1 rounded hover:bg-slate-50">CMS開発</a></li>
+                    <li><a href="#service-online" class="block px-2 py-1 rounded hover:bg-slate-50">ノーコード（STUDIO 等）</a></li>
+                    <li><a href="#service-online" class="block px-2 py-1 rounded hover:bg-slate-50">オンラインブランドツール</a></li>
+                    <li><a href="#service-online" class="block px-2 py-1 rounded hover:bg-slate-50">動画制作</a></li>
+                  </ul>
+                </div>
+                <div>
+                  <p class="text-xs font-semibold text-slate-500 mb-2">OFFLINE</p>
+                  <ul class="space-y-1 text-sm">
+                    <li><a href="#service-offline" class="block px-2 py-1 rounded hover:bg-slate-50">企業ブランディング</a></li>
+                    <li><a href="#service-offline" class="block px-2 py-1 rounded hover:bg-slate-50">ロゴマーク制作</a></li>
+                    <li><a href="#service-offline" class="block px-2 py-1 rounded hover:bg-slate-50">ブランドツール制作</a></li>
+                    <li><a href="#service-offline" class="block px-2 py-1 rounded hover:bg-slate-50">パンフレット制作</a></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+          <a href="#works" class="hover:text-accent">実績紹介</a>
+          <a href="#stlog" class="hover:text-accent">STLOG</a>
+          <a href="#about" class="hover:text-accent">会社情報</a>
+          <a href="#recruit" class="hover:text-accent">採用情報</a>
+          <a href="#contact" class="ml-3 rounded-full bg-accent px-4 py-2 font-medium text-white">お問い合わせ</a>
+        </nav>
+        <button id="menuBtn" class="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200">
+          <span class="sr-only">Open menu</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+    <!-- Mobile menu -->
+    <div id="mobileNav" class="hidden md:hidden border-t border-slate-200 bg-white">
+      <div class="mx-auto max-w-7xl px-4 py-3 grid gap-2">
+        <a href="#solution" class="py-2">ソリューション</a>
+        <a href="#service" class="py-2">サービス</a>
+        <a href="#works" class="py-2">実績紹介</a>
+        <a href="#stlog" class="py-2">STLOG</a>
+        <a href="#about" class="py-2">会社情報</a>
+        <a href="#recruit" class="py-2">採用情報</a>
+        <a href="#contact" class="py-2">お問い合わせ</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== Hero ===== -->
+  <section id="home" class="relative overflow-hidden">
+    <div class="pointer-events-none absolute -left-16 md:-left-24 top-[2rem] md:top-8">
+      <svg class="hero-circle h-[1250px] w-[1250px]" viewBox="0 0 1120 1120" aria-hidden="true">
+        <defs><path id="circlePath" d="M560,560 m-460,0 a460,460 0 1,1 920,0 a460,460 0 1,1 -920,0"/></defs>
+        <text font-size="84" letter-spacing="12" fill="#0f172a">
+          <textPath href="#circlePath">DESIGN MANAGEMENT • STYLEMENT INC. • DESIGN MANAGEMENT • STYLEMENT INC. •</textPath>
+        </text>
+      </svg>
+    </div>
+
+    <div class="mx-auto max-w-7xl px-4 lg:px-6">
+      <div class="pt-40 md:pt-56 pb-32 md:pb-44">
+        <div class="w-full">
+          <div class="max-w-2xl">
+            <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight">経営にデザインを</h1>
+            <p class="mt-4 text-slate-600">創業29年、800件を超える制作実績を持つスタイルメントが企業の価値を「伝わる」カタチに仕上げます。</p>
+            <div class="mt-6 flex gap-3">
+              <a href="#contact" class="rounded-full bg-accent px-5 py-3 font-medium text-white">相談する</a>
+              <a href="#service" class="rounded-full border border-slate-300 px-5 py-3">サービスを見る</a>
+            </div>
+          </div>
+
+          <div class="mt-8 md:mt-10 flex flex-wrap gap-5">
+            <div class="hero-shine" style="--shine-delay:.0s">
+              <img src="./top-hero-01.png" alt="hero 1"
+                   class="h-[120px] w-[220px] md:h-[140px] md:w-[260px] rounded-2xl object-cover shadow-soft" />
+            </div>
+            <div class="hero-shine" style="--shine-delay:1.2s">
+              <img src="./top-hero-02.png" alt="hero 2"
+                   class="h-[120px] w-[220px] md:h-[140px] md:w-[260px] rounded-2xl object-cover shadow-soft" />
+            </div>
+            <div class="hero-shine" style="--shine-delay:2.4s">
+              <img src="./top-hero-05.png" alt="hero 3"
+                   class="h-[120px] w-[220px] md:h-[140px] md:w-[260px] rounded-2xl object-cover shadow-soft" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Solution ===== -->
+  <section id="solution" class="py-20">
+    <div class="mx-auto max-w-7xl px-4 lg:px-6">
+      <div class="reveal mb-10">
+        <h2 class="text-2xl md:text-3xl font-bold">SOLUTION <span class="text-accent">ソリューション</span></h2>
+        <p class="mt-2 text-slate-600">主要2テーマの着地を想定した特化パッケージ</p>
+      </div>
+      <div class="grid gap-6 md:grid-cols-2">
+        <article class="reveal overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+          <img src="./img/solution-01.png" alt="採用サイト" class="h-56 w-full object-cover" />
+          <div class="p-6">
+            <h3 class="text-xl font-semibold">採用サイト制作</h3>
+            <p class="mt-2 text-slate-600">優秀な人材獲得に向けた応募率向上設計。求人媒体連携や管理導線も実装可能。</p>
+            <a href="#contact" class="mt-4 inline-flex items-center gap-2 text-accent">詳しく見る
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </a>
+          </div>
+        </article>
+        <article class="reveal overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+          <img src="./img/solution-02.png" alt="クリニック" class="h-56 w-full object-cover" />
+          <div class="p-6">
+            <h3 class="text-xl font-semibold">クリニック開業サイト制作</h3>
+            <p class="mt-2 text-slate-600">地域に選ばれる医療機関のための安心設計。予約導線・求人連携にも対応。</p>
+            <a href="#contact" class="mt-4 inline-flex items-center gap-2 text-accent">詳しく見る
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ロゴ ===== -->
+  <section id="logos" class="py-12 bg-white">
+    <div class="logo-marquee">
+      <div class="logo-track" style="--logo-speed: 10s;">
+        <div class="logo-group">
+          <img src="./img/logo01.png" alt="Logo 01" class="logo-item" />
+          <img src="./img/logo02.png" alt="Logo 02" class="logo-item" />
+          <img src="./img/logo03.png" alt="Logo 03" class="logo-item" />
+          <img src="./img/logo04.png" alt="Logo 04" class="logo-item" />
+          <img src="./img/logo05.png" alt="Logo 05" class="logo-item" />
+          <img src="./img/logo06.png" alt="Logo 06" class="logo-item" />
+          <img src="./img/logo07.png" alt="Logo 07" class="logo-item" />
+        </div>
+        <div class="logo-group" aria-hidden="true">
+          <img src="./img/logo01.png" alt="" class="logo-item" />
+          <img src="./img/logo02.png" alt="" class="logo-item" />
+          <img src="./img/logo03.png" alt="" class="logo-item" />
+          <img src="./img/logo04.png" alt="" class="logo-item" />
+          <img src="./img/logo05.png" alt="" class="logo-item" />
+          <img src="./img/logo06.png" alt="" class="logo-item" />
+          <img src="./img/logo07.png" alt="" class="logo-item" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="service" class="bg-slate-50 py-20">
+    <div class="mx-auto max-w-7xl px-4 lg:px-6">
+      <div class="reveal mb-10">
+        <h2 class="text-2xl md:text-3xl font-bold">SERVICE <span class="text-accent">サービス</span></h2>
+        <p class="mt-2 text-slate-600">オンラインとオフラインを横断するブランド体験</p>
+      </div>
+      <div class="grid gap-6 md:grid-cols-2">
+        <div id="service-online" class="reveal rounded-2xl border border-slate-200 bg-white p-6 shadow-soft">
+          <h3 class="text-lg font-semibold mb-4">ONLINE オンラインツール</h3>
+          <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+            <li><a class="block rounded border border-slate-200 px-3 py-2 hover:border-accent" href="#">コーポレートサイト制作</a></li>
+            <li><a class="block rounded border border-slate-200 px-3 py-2 hover:border-accent" href="#">ホームページリニューアル</a></li>
+            <li><a class="block rounded border border-slate-200 px-3 py-2 hover:border-accent" href="#">オウンドメディア</a></li>
+            <li><a class="block rounded border border-slate-200 px-3 py-2 hover:border-accent" href="#">SEO対策</a></li>
+            <li><a class="block rounded border border-slate-200 px-3 py-2 hover:border-accent" href="#">オンライン広告</a></li>
+            <li><a class="block rounded border border-slate-200 px-3 py-2 hover:border-accent" href="#">LP制作</a></li>
+            <li><a class="block rounded border border-slate-200 px-3 py-2 hover:border-accent" href="#">運用支援</a></li>
+            <li><a class="block rounded border border-slate-200 px-3 py-2 hover:border-accent" href="#">CMS開発</a></li>
+            <li><a class="block rounded border border-slate-200 px-3 py-2 hover:border-accent" href="#">ノーコード（STUDIO等）</a></li>
+            <li><a class="block rounded border border-slate-200 px-3 py-2 hover:border-accent" href="#">オンラインブランドツール</a></li>
+            <li><a class="block rounded border border-slate-200 px-3 py-2 hover:border-accent" href="#">動画制作</a></li>
+          </ul>
+        </div>
+        <div id="service-offline" class="reveal rounded-2xl border border-slate-200 bg-white p-6 shadow-soft">
+          <h3 class="text-lg font-semibold mb-4">OFFLINE オフラインツール</h3>
+          <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+            <li><a class="block rounded border border-slate-200 px-3 py-2 hover:border-accent" href="#">企業ブランディング</a></li>
+            <li><a class="block rounded border border-slate-200 px-3 py-2 hover:border-accent" href="#">ロゴマーク制作</a></li>
+            <li><a class="block rounded border border-slate-200 px-3 py-2 hover:border-accent" href="#">ブランドツール制作</a></li>
+            <li><a class="block rounded border border-slate-200 px-3 py-2 hover:border-accent" href="#">パンフレット制作</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="works" class="py-20">
+    <div class="mx-auto max-w-7xl px-4 lg:px-6">
+      <div class="reveal mb-10">
+        <h2 class="text-2xl md:text-3xl font-bold">WORKS <span class="text-accent">実績紹介</span></h2>
+        <p class="mt-2 text-slate-600">ブランドの本質を可視化する制作事例</p>
+      </div>
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <article class="reveal group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+          <img src="./img/work-01.png" alt="Work 1" class="h-48 w-full object-cover transition-all duration-500 group-hover:scale-105" />
+          <div class="p-5">
+            <p class="text-xs text-slate-500">2024.11.20 / ブランドサイト</p>
+            <h3 class="mt-1 font-semibold">Project Title Here</h3>
+          </div>
+        </article>
+        <article class="reveal group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+          <img src="./img/work-02.png" alt="Work 2" class="h-48 w-full object-cover transition-all duration-500 group-hover:scale-105" />
+          <div class="p-5">
+            <p class="text-xs text-slate-500">2023.04.20 / LP</p>
+            <h3 class="mt-1 font-semibold">Project Title Here</h3>
+          </div>
+        </article>
+        <article class="reveal group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+          <img src="./img/work-03.png" alt="Work 3" class="h-48 w-full object-cover transition-all duration-500 group-hover:scale-105" />
+          <div class="p-5">
+            <p class="text-xs text-slate-500">2021.06.14 / LP</p>
+            <h3 class="mt-1 font-semibold">Project Title Here</h3>
+          </div>
+        </article>
+        <article class="reveal group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+          <img src="./img/work-04.png" alt="Work 4" class="h-48 w-full object-cover transition-all duration-500 group-hover:scale-105" />
+          <div class="p-5">
+            <p class="text-xs text-slate-500">2024.02.10 / ロゴ&名刺</p>
+            <h3 class="mt-1 font-semibold">Project Title Here</h3>
+          </div>
+        </article>
+        <article class="reveal group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+          <img src="./img/work-05.png" alt="Work 5" class="h-48 w-full object-cover transition-all duration-500 group-hover:scale-105" />
+          <div class="p-5">
+            <p class="text-xs text-slate-500">2021.06.25 / ECサイト</p>
+            <h3 class="mt-1 font-semibold">Project Title Here</h3>
+          </div>
+        </article>
+      </div>
+      <div class="mt-8 text-right">
+        <a href="#" class="inline-flex items-center gap-2 text-accent">実績をもっと見る
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section id="stlog" class="bg-white py-20">
+  <div class="mx-auto max-w-7xl px-4 lg:px-6">
+    
+    <section id="features" class="bg-white py-20">
+        <div class="mx-auto max-w-7xl px-4 lg:px-6">
+          <div class="reveal mb-10">
+            <h2 class="text-2xl md:text-3xl font-bold">FEATURES <span class="text-accent">特徴</span></h2>
+            <p class="features-lead mt-3 md:text-base">ブランド/採用/事業づくりを横断し、ビジネス成果に直結する体験を設計します。</p>
+            <a href="#" class="mt-6 inline-flex rounded-full bg-slate-900 px-5 py-3 font-medium text-white">スタイメントの特徴</a>
+          </div>
+      
+          <!-- 円ダイアグラム -->
+          <div class="features-wrap">
+            <svg class="features-diagram" viewBox="0 0 1200 620" role="img" aria-label="Features diagram">
+              <defs>
+                <radialGradient id="featBubbleGrad" cx="50%" cy="50%" r="52%">
+                  <stop offset="55%" stop-color="#ffffff"/><stop offset="100%" stop-color="#eef2f7"/>
+                </radialGradient>
+                <radialGradient id="featLogoGrad" cx="50%" cy="45%" r="60%">
+                  <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#eef2f7"/>
+                </radialGradient>
+                <filter id="featSoftShadow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="rgba(2,6,23,.18)"/>
+                </filter>
+                <linearGradient id="featBlueGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#5bc0f7"/><stop offset="100%" stop-color="#1ea7e8"/>
+                </linearGradient>
+                <!-- 黒円ぐにゃぐにゃ -->
+                <filter id="wobble" x="-30%" y="-30%" width="160%" height="160%">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.010 0.015" numOctaves="2" seed="2" result="noise"/>
+                  <feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+                </filter>
+              </defs>
+          
+              <!-- 基準点 -->
+              <g id="featRoot" transform="translate(720,250)">
+                <!-- 青 -->
+                <g id="blue">
+                  <circle r="180" class="feat-blue" fill="url(#featBlueGrad)"></circle>
+                  <text font-family="Inter,'Noto Sans JP',system-ui,sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#fff">
+                    <tspan x="0" y="-4">Business</tspan><tspan x="0" y="26">Management</tspan>
+                  </text>
+                </g>
+          
+                <!-- 黒 -->
+                <g id="dark" transform="translate(-240,30)" filter="url(#wobble)">
+                  <circle r="112" fill="#0b1320" opacity=".92"></circle>
+                  <text font-family="Inter,'Noto Sans JP',system-ui,sans-serif" font-size="22" font-weight="700"
+                        text-anchor="middle" dominant-baseline="central" fill="#fff">
+                    <tspan x="0" y="-8">Design</tspan><tspan x="0" y="20">Solutions</tspan>
+                  </text>
+                </g>
+
+                <!-- 白泡（JSで配置＆ドリフト） -->
+                <g class="node svg-float f1" data-i="0">
+                  <circle r="70" fill="url(#featBubbleGrad)" filter="url(#featSoftShadow)"></circle>
+                  <text font-family="Inter,'Noto Sans JP',system-ui,sans-serif" font-size="14" text-anchor="middle" fill="#0f172a">
+                    <tspan x="0" y="-8">ブランドの認知度を</tspan><tspan x="0" y="12">高めたい</tspan>
+                  </text>
+                </g>
+                <g class="node svg-float f2" data-i="1">
+                  <circle r="82" fill="url(#featBubbleGrad)" filter="url(#featSoftShadow)"></circle>
+                  <text font-size="14" font-family="Inter,'Noto Sans JP',system-ui,sans-serif" text-anchor="middle" fill="#0f172a">
+                    <tspan x="0" y="-8">商品の新たな</tspan><tspan x="0" y="16">価値を見出したい</tspan>
+                  </text>
+                </g>
+                <g class="node svg-float f3" data-i="2">
+                  <circle r="88" fill="url(#featBubbleGrad)" filter="url(#featSoftShadow)"></circle>
+                  <text font-size="14" font-family="Inter,'Noto Sans JP',system-ui,sans-serif" text-anchor="middle" fill="#0f172a">
+                    <tspan x="0" y="-18">起業時に必要な</tspan><tspan x="0" y="2">ホームページや</tspan><tspan x="0" y="22">ツールを揃えたい</tspan>
+                  </text>
+                </g>
+                <g class="node svg-float f4" data-i="3">
+                  <circle r="76" fill="url(#featBubbleGrad)" filter="url(#featSoftShadow)"></circle>
+                  <text font-size="14" font-family="Inter,'Noto Sans JP',system-ui,sans-serif" text-anchor="middle" fill="#0f172a">
+                    <tspan x="0" y="-8">社内の</tspan><tspan x="0" y="12">モチベーションを</tspan><tspan x="0" y="32">上げたい</tspan>
+                  </text>
+                </g>
+                <g class="node svg-float f5" data-i="4">
+                  <circle r="74" fill="url(#featBubbleGrad)" filter="url(#featSoftShadow)"></circle>
+                  <text font-size="14" font-family="Inter,'Noto Sans JP',system-ui,sans-serif" text-anchor="middle" fill="#0f172a">
+                    <tspan x="0" y="-8">理想の人材を</tspan><tspan x="0" y="12">採用したい</tspan>
+                  </text>
+                </g>
+              </g>
+            </svg>
+          </div>          
+      </section>      
+
+  <section id="brand" class="relative py-20">
+    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_22%,rgba(0,189,189,.06),transparent_40%),linear-gradient(180deg,rgba(2,6,23,0)_0%,rgba(2,6,23,.03)_100%)]"></div>
+  
+    <div class="relative mx-auto max-w-7xl px-4 lg:px-6">
+      <div class="brand-stage">
+        <div class="brand-center">
+          <h2 class="brand-heading text-2xl md:text-4xl">BRAND STORY <span class="text-accent">ブランドストーリー</span></h2>
+          <p class="brand-sub mt-4 md:text-lg">社会に豊かさを届ける。人々の暮らしに寄り添い、日常に感動と喜びを。</p>
+          <div class="mt-6">
+            <a href="#" class="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-white">
+              ブランドストーリー
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </a>
+          </div>
+        </div>
+  
+        <img src="./img/brand-01.png" alt="brand 01" class="brand-img brand-i1" />
+        <img src="./img/brand-02.png" alt="brand 02" class="brand-img brand-i2" />
+        <img src="./img/brand-03.png" alt="brand 03" class="brand-img brand-i3" />
+        <img src="./img/brand-04.png" alt="brand 04" class="brand-img brand-i4" />
+        <img src="./img/brand-05.png" alt="brand 05" class="brand-img brand-i5" />
+        <img src="./img/brand-06.png" alt="brand 06" class="brand-img brand-i6" />
+        <img src="./img/brand-07.png" alt="brand 07" class="brand-img brand-i7" />
+  
+        <div class="brand-stack md:hidden">
+          <img src="./img/brand-01.png" alt="">
+          <img src="./img/brand-02.png" alt="">
+          <img src="./img/brand-04.png" alt="">
+          <img src="./img/brand-03.png" alt="">
+          <img src="./img/brand-06.png" alt="">
+          <img src="./img/brand-05.png" alt="">
+          <img src="./img/brand-07.png" alt="">
+        </div>
+      </div>
+    </div>
+  </section>  
+
+  <section id="about" class="py-20">
+    <div class="mx-auto max-w-7xl px-4 lg:px-6">
+      <div class="reveal grid items-center gap-10 md:grid-cols-2">
+        <div>
+          <h2 class="text-2xl md:text-3xl font-bold">ABOUT <span class="text-accent">会社概要</span></h2>
+          <p class="mt-4 text-slate-600">私たちはブランドの本質を掘り下げ、最適な情報設計とビジュアル表現で、企業と生活者をつなぎます。</p>
+          <div class="mt-6 flex gap-3">
+            <a href="#contact" class="rounded-full bg-accent px-5 py-3 font-medium text-white">相談する</a>
+            <a href="#" class="rounded-full border border-slate-300 px-5 py-3">会社情報</a>
+          </div>
+        </div>
+        <img src="./img/about.png" alt="about" class="h-64 md:h-80 w-full rounded-2xl object-cover" />
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="bg-slate-50 py-20">
+    <div class="mx-auto max-w-7xl px-4 lg:px-6">
+      <div class="reveal mb-10">
+        <h2 class="text-2xl md:text-3xl font-bold">FEATURES <span class="text-accent">特徴</span></h2>
+        <p class="mt-2 text-slate-600">成果直結の“伝わる”デザインプロセス</p>
+      </div>
+      <div class="grid gap-6 md:grid-cols-3">
+        <div class="reveal rounded-2xl border border-slate-200 bg-white p-6 shadow-soft">
+          <h3 class="font-semibold">要件定義とKPI設計</h3>
+          <p class="mt-2 text-sm text-slate-600">目的/指標/体験導線を定義し、必要十分な範囲で計画。</p>
+        </div>
+        <div class="reveal rounded-2xl border border-slate-200 bg-white p-6 shadow-soft">
+          <h3 class="font-semibold">情報設計とUI/UX</h3>
+          <p class="mt-2 text-sm text-slate-600">伝達優先度/階層/運用性を現実的に設計。</p>
+        </div>
+        <div class="reveal rounded-2xl border border-slate-200 bg-white p-6 shadow-soft">
+          <h3 class="font-semibold">運用と改善</h3>
+          <p class="mt-2 text-sm text-slate-600">公開後も指標を見ながら継続改善。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </div>
+  </section>
+
+  <!-- Recruit -->
+  <section id="recruit" class="relative overflow-hidden py-20">
+    <div class="absolute inset-0 -z-10 bg-gradient-to-r from-slate-50 via-white to-slate-50"></div>
+    <div class="mx-auto max-w-7xl px-4 lg:px-6">
+      <div class="reveal grid items-center gap-8 md:grid-cols-2">
+        <div>
+          <h2 class="text-2xl md:text-3xl font-bold">RECRUIT <span class="text-accent">採用情報</span></h2>
+          <p class="mt-2 text-slate-600">デザインで価値をつなぐ仲間を募集しています。</p>
+          <a href="#" class="mt-6 inline-flex rounded-full bg-slate-900 px-5 py-3 font-medium text-white">募集要項を見る</a>
+        </div>
+        <img src="./img/recruit.png" alt="recruit" class="h-64 md:h-80 w-full rounded-2xl object-cover" />
+      </div>
+    </div>
+  </section>
+
+  <!-- News -->
+  <section id="news" class="bg-slate-50 py-20">
+    <div class="mx-auto max-w-7xl px-4 lg:px-6">
+      <div class="reveal mb-10">
+        <h2 class="text-2xl md:text-3xl font-bold">NEWS <span class="text-accent">お知らせ</span></h2>
+      </div>
+      <ul class="grid gap-3">
+        <li class="reveal flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-soft">
+          <div class="flex items-center gap-4"><span class="text-xs rounded-full bg-slate-100 px-2 py-1">お知らせ</span><time class="text-slate-500 text-sm">2025.08.08</time><p class="text-sm">実績紹介を更新しました｜ロゴマーク・名刺</p></div>
+          <a href="#" class="text-accent text-sm">読む</a>
+        </li>
+        <li class="reveal flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-soft">
+          <div class="flex items-center gap-4"><span class="text-xs rounded-full bg-slate-100 px-2 py-1">お知らせ</span><time class="text-slate-500 text-sm">2025.08.01</time><p class="text-sm">サイトをリニューアルしました</p></div>
+          <a href="#" class="text-accent text-sm">読む</a>
+        </li>
+        <li class="reveal flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-soft">
+          <div class="flex items-center gap-4"><span class="text-xs rounded-full bg-slate-100 px-2 py-1">イベント</span><time class="text-slate-500 text-sm">2025.07.23</time><p class="text-sm">8月のウェビナー開催のお知らせ</p></div>
+          <a href="#" class="text-accent text-sm">読む</a>
+        </li>
+      </ul>
+      <div class="mt-8 text-right">
+        <a href="#" class="inline-flex items-center gap-2 text-accent">お知らせ一覧
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section id="contact" class="py-20">
+    <div class="mx-auto max-w-7xl px-4 lg:px-6">
+      <div class="reveal grid items-center gap-10 rounded-3xl bg-slate-900 p-10 text-white md:grid-cols-2">
+        <div>
+          <h2 class="text-2xl md:text-3xl font-semibold">お困りごと、相談してみませんか？</h2>
+          <p class="mt-3 text-slate-300">要件が固まっていなくてもOK。ヒアリングから伴走します。</p>
+        </div>
+        <div class="flex gap-3 md:justify-end">
+          <a href="#" class="rounded-full bg-accent px-5 py-3 font-medium text-white">お問い合わせ</a>
+          <a href="#" class="rounded-full border border-white/40 px-5 py-3">よくあるご質問</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 py-14">
+    <div class="mx-auto max-w-7xl px-4 lg:px-6">
+      <div class="grid gap-8 md:grid-cols-4">
+        <div>
+          <img src="./img/logo.png" alt="Brand" class="h-7 w-auto" />
+          <address class="not-italic mt-4 text-sm text-slate-600">
+            〒151-0051 東京都渋谷区千駄ヶ谷3-16-1 原宿プラザ202<br/>
+            COPYRIGHT YOUR COMPANY. ALL RIGHTS RESERVED.
+          </address>
+        </div>
+        <div>
+          <p class="font-semibold mb-3">ソリューション</p>
+          <ul class="space-y-2 text-sm text-slate-600">
+            <li><a href="#solution" class="hover:text-accent">採用サイト制作</a></li>
+            <li><a href="#solution" class="hover:text-accent">クリニック開業サイト制作</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="font-semibold mb-3">サービス</p>
+          <ul class="space-y-2 text-sm text-slate-600">
+            <li><a href="#service" class="hover:text-accent">オンライン</a></li>
+            <li><a href="#service" class="hover:text-accent">オフライン</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="font-semibold mb-3">その他</p>
+          <ul class="space-y-2 text-sm text-slate-600">
+            <li><a href="#works" class="hover:text-accent">実績紹介</a></li>
+            <li><a href="#stlog" class="hover:text-accent">STLOG</a></li>
+            <li><a href="#about" class="hover:text-accent">会社情報</a></li>
+            <li><a href="#recruit" class="hover:text-accent">採用情報</a></li>
+            <li><a href="#contact" class="hover:text-accent">お問い合わせ</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+  <script>
+    // Mobile menu
+    document.getElementById('menuBtn')?.addEventListener('click',()=>{
+      document.getElementById('mobileNav')?.classList.toggle('hidden');
+    });
+
+    // 右端の縦書きテキスト色切替
+    (function(){
+      const edge = document.getElementById('edgeText');
+      const sections = Array.from(document.querySelectorAll('section'));
+      const io = new IntersectionObserver((entries)=>{
+        entries.forEach(e=>{
+          if(e.isIntersecting){
+            const id = e.target.id || '';
+            let color = '#94a3b8';
+            if(id === 'home') color = '#60a5fa';
+            if(id === 'service' || id === 'news' || id === 'features') color = '#0ea5e9';
+            if(id === 'contact' || id === 'recruit') color = '#22d3ee';
+            if(id === 'solution' || id === 'works') color = '#38bdf8';
+            edge.style.color = color;
+          }
+        });
+      }, { rootMargin: "-40% 0px -50% 0px", threshold: 0.1 });
+      sections.forEach(s=> io.observe(s));
+    })();
+
+    // Reveal on scroll
+    (function(){
+      const io = new IntersectionObserver((entries)=>{
+        entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+      }, { threshold: 0.12 });
+      document.querySelectorAll('.reveal').forEach(el=> io.observe(el));
+    })();
+  </script>
+
+  <!-- SVG白バブル：右半円に等間隔配置＋ふわふわドリフト。黒円はホバーで“ぐにゃ”。 -->
+  <script>
+  (function(){
+    const scope = document.querySelector('#stlog #features');
+    if(!scope) return;
+    const root = scope.querySelector('#featRoot');
+    if(!root) return;
+
+    root.classList.add('js-active');
+
+    const nodes = Array.from(root.querySelectorAll('.node'));
+    const N = nodes.length;
+
+    const baseRadius = 235;      // 青円 r=180 の外縁より少し外
+    const startDeg   = -90;      // 上
+    const endDeg     =  90;      // 下
+    const stepDeg    = (N>1) ? (endDeg-startDeg)/(N-1) : 0;
+
+    const cfg = nodes.map((el, i)=>({
+      el,
+      angle0:(startDeg + stepDeg*i) * Math.PI/180,
+      driftX:10 + i*1.5,
+      driftY:12 + (i%3)*2,
+      freqX:0.18 + i*0.03,
+      freqY:0.22 + i*0.035,
+      scaleAmp:0.045 + i*0.006,
+      scaleFreq:0.12 + i*0.02,
+      orbitBreathAmp:6 + i*1.2,
+      orbitBreathFreq:0.09 + i*0.01,
+      phase:Math.random()*Math.PI*2
+    }));
+
+    // 初期配置（回転させずテキストは水平）
+    cfg.forEach(c=>{
+      const x = baseRadius * Math.cos(c.angle0);
+      const y = baseRadius * Math.sin(c.angle0);
+      c.el.setAttribute('transform', `translate(${x},${y})`);
+    });
+
+    // ドリフト・ループ
+    const t0 = performance.now();
+    function tick(t){
+      const sec = (t - t0) / 1000;
+      for(const c of cfg){
+        const R  = baseRadius + Math.sin(sec * c.orbitBreathFreq + c.phase) * c.orbitBreathAmp;
+        const bx = R * Math.cos(c.angle0);
+        const by = R * Math.sin(c.angle0);
+        const dx = Math.sin(sec * c.freqX + c.phase) * c.driftX
+                 + Math.sin(sec * (c.freqX*0.6) + c.phase*1.7) * (c.driftX*0.35);
+        const dy = Math.sin(sec * c.freqY + c.phase*1.3) * c.driftY
+                 + Math.cos(sec * (c.freqY*0.55) + c.phase*0.8) * (c.driftY*0.3);
+        const sc = 1 + Math.sin(sec * c.scaleFreq + c.phase*0.9) * c.scaleAmp;
+        c.el.setAttribute('transform', `translate(${(bx+dx).toFixed(2)}, ${(by+dy).toFixed(2)}) scale(${sc.toFixed(3)})`);
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    // 黒円：ホバーで“ぐにゃ”
+    const dark = root.querySelector('#dark');
+    const disp = scope.querySelector('#wobble feDisplacementMap');
+    const turb = scope.querySelector('#wobble feTurbulence');
+    if(dark && disp && turb){
+      let wobble=false, start=0, id;
+      function frame(t){
+        if(!wobble) return;
+        const s = (t - start)/1000;
+        const scale = 16 + Math.sin(s*6) * 6; // 変形強度
+        disp.setAttribute('scale', scale.toFixed(2));
+        const bfX = 0.012 + Math.sin(s*1.5)*0.006;
+        const bfY = 0.018 + Math.cos(s*1.2)*0.008;
+        turb.setAttribute('baseFrequency', `${bfX.toFixed(4)} ${bfY.toFixed(4)}`);
+        id = requestAnimationFrame(frame);
+      }
+      dark.addEventListener('mouseenter', ()=>{wobble=true;start=performance.now();cancelAnimationFrame(id);requestAnimationFrame(frame)});
+      dark.addEventListener('mouseleave', ()=>{wobble=false;cancelAnimationFrame(id);disp.setAttribute('scale','0');turb.setAttribute('baseFrequency','0.010 0.015')});
+    }
+  })();
+  </script>
+
+  <!-- 画像差し替えメモ
+    ./top-hero-01.png ～ ./top-hero-12.png
+    ./img/logo.png
+  -->
+</body>
+</html>
